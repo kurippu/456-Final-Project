@@ -1,0 +1,8 @@
+device=mps train=90000 val=10000
+resnet18: 11,177,025 parameters
+epoch  1/5  train loss 0.1817 acc 0.9246 | val loss 0.1425 acc 0.9459 auc 0.9896  (376s)
+epoch  2/5  train loss 0.0905 acc 0.9655 | val loss 0.0824 acc 0.9683 auc 0.9965  (328s)
+epoch  3/5  train loss 0.0642 acc 0.9763 | val loss 0.0552 acc 0.9788 auc 0.9982  (340s)
+epoch  4/5  train loss 0.0381 acc 0.9858 | val loss 0.0401 acc 0.9846 auc 0.9990  (307s)
+epoch  5/5  train loss 0.0202 acc 0.9928 | val loss 0.0363 acc 0.9861 auc 0.9992  (315s)
+best val AUC 0.9992; checkpoint -> /Users/angle/Desktop/274 Projects/VS Code/school/456 /final proj/outputs/resnet18/best.pt
