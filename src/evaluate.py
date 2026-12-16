@@ -1,14 +1,16 @@
-"""Evaluate the fine-tuned ResNet-18 on the clean CIFAKE test set and on JPEG /
+"""Evaluate a trained detector on the clean CIFAKE test set and on JPEG /
 blur / noise corrupted copies of it.
 
-    python src/evaluate.py
+    python src/evaluate.py --model resnet18
+    python src/evaluate.py --model cnn
 
-Writes to outputs/resnet18/: metrics.csv, summary.md, training_curves.png,
+Writes to outputs/<model>/: metrics.csv, summary.md, training_curves.png,
 confusion_clean.png, confusion_corrupted.png, roc.png, robustness.png,
 examples.png, corruption_flips.png, corruption_examples.png.
 """
 from __future__ import annotations
 
+import argparse
 import json
 
 import matplotlib
@@ -25,11 +27,13 @@ from sklearn.metrics import (confusion_matrix, f1_score, precision_score,  # noq
 
 from corruptions import MODERATE, PARAM_LABEL, PRETTY, SEVERITIES, apply  # noqa: E402
 from data import CLASS_NAMES, ROOT, load_split, to_tensor  # noqa: E402
-from models import ResNet18Detector, get_device  # noqa: E402
+from models import DISPLAY_NAMES, build_model, get_device  # noqa: E402
 from train import predict  # noqa: E402
 
-OUT = ROOT / "outputs" / "resnet18"   # where the checkpoint lives and figures are written
-MODEL_NAME = "ResNet-18 (fine-tuned)"  # used in figure titles
+# Set in main() from --model: where the checkpoint lives / figures are written,
+# and the model name used in figure titles.
+OUT = ROOT / "outputs" / "resnet18"
+MODEL_NAME = DISPLAY_NAMES["resnet18"]
 
 # ---- plot styling ---------------------------------------------------------------
 # Text / gridline greys and a colour-blind-safe set of line colours.
@@ -77,10 +81,10 @@ def metrics(y, p, thr=0.5) -> dict:
                 tn=int(tn), fp=int(fp), fn=int(fn), tp=int(tp))
 
 
-def load_model(device):
+def load_model(name, device):
     """Load the best checkpoint written by train.py."""
     ckpt = torch.load(OUT / "best.pt", map_location="cpu", weights_only=False)
-    model = ResNet18Detector(pretrained=False)  # architecture only; weights come from the checkpoint
+    model = build_model(name, pretrained=False)  # architecture only; weights come from the checkpoint
     model.load_state_dict(ckpt["state_dict"])
     return model.to(device).eval(), ckpt
 
@@ -286,9 +290,15 @@ def plot_corruption_examples(images, y, path, seed=3):
 
 # ----------------------------------------------------------------- main ----
 def main():
+    global OUT, MODEL_NAME
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", choices=list(DISPLAY_NAMES), default="resnet18")
+    args = ap.parse_args()
+    OUT, MODEL_NAME = ROOT / "outputs" / args.model, DISPLAY_NAMES[args.model]
+
     device = get_device()
     images, y, _ = load_split("test")  # the 20k held-out test images (never used in training)
-    model, ckpt = load_model(device)
+    model, ckpt = load_model(args.model, device)
 
     # 1) Clean test set.
     p_clean = predict(model, to_tensor(images), device)
