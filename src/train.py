@@ -1,9 +1,14 @@
-"""Fine-tune ResNet-18 as a REAL-vs-FAKE classifier on CIFAKE.
+"""Train a REAL-vs-FAKE classifier on CIFAKE.
 
-    python src/train.py                 # 5 epochs, ~6 min/epoch on an M1
-    python src/train.py --subset 0.05   # quick test
+    python src/train.py --model resnet18   # fine-tune ResNet-18: 5 epochs, ~6 min/epoch on an M1
+    python src/train.py --model cnn        # custom CNN from scratch: 15 epochs, ~1.5 min/epoch
+    python src/train.py --model cnn --subset 0.05   # quick test
 
-Outputs (in outputs/resnet18/):
+Both models share the data split, augmentation, loss, optimiser type and
+checkpoint rule; only the architecture and the per-model defaults in
+DEFAULTS (epochs, learning rate) differ.
+
+Outputs (in outputs/<model>/):
     best.pt       weights from the epoch with the highest validation ROC-AUC
     history.json  per-epoch train/validation loss, accuracy and AUC
 """
@@ -19,7 +24,15 @@ import torch.nn.functional as F
 from sklearn.metrics import roc_auc_score
 
 from data import ROOT, batches, load_split, normalize, to_tensor, train_val_split
-from models import ResNet18Detector, count_params, get_device
+from models import DISPLAY_NAMES, build_model, count_params, get_device
+
+# Per-model training defaults. A network trained from random initialisation
+# needs more epochs and tolerates a higher learning rate than one starting from
+# pretrained weights (where a large LR would wreck the transferred features).
+DEFAULTS = {
+    "resnet18": dict(epochs=5, lr=5e-4),
+    "cnn": dict(epochs=15, lr=2e-3),
+}
 
 
 def augment(x: torch.Tensor, gen: torch.Generator) -> torch.Tensor:
@@ -52,16 +65,20 @@ def predict(model, x_uint8: torch.Tensor, device, batch_size: int = 512) -> np.n
 def main():
     # ---- command-line options --------------------------------------------------
     ap = argparse.ArgumentParser()
-    ap.add_argument("--epochs", type=int, default=5)
+    ap.add_argument("--model", choices=list(DISPLAY_NAMES), default="resnet18")
+    ap.add_argument("--epochs", type=int, default=None, help="default depends on --model")
     ap.add_argument("--batch-size", type=int, default=128)
-    ap.add_argument("--lr", type=float, default=5e-4, help="peak learning rate (OneCycle)")
+    ap.add_argument("--lr", type=float, default=None, help="peak learning rate (OneCycle); default depends on --model")
     ap.add_argument("--weight-decay", type=float, default=5e-4)
-    ap.add_argument("--no-pretrained", action="store_true")
+    ap.add_argument("--no-pretrained", action="store_true", help="resnet18 only: start from random weights")
     ap.add_argument("--subset", type=float, default=1.0, help="fraction of training data (quick tests)")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
+    for k, v in DEFAULTS[args.model].items():  # fill in per-model defaults
+        if getattr(args, k) is None:
+            setattr(args, k, v)
 
-    out_dir = ROOT / "outputs" / "resnet18"
+    out_dir = ROOT / "outputs" / args.model
     out_dir.mkdir(parents=True, exist_ok=True)
 
     # ---- reproducibility: seed every random number generator we use -----------
@@ -82,13 +99,15 @@ def main():
     print(f"device={device} train={len(tr_idx)} val={len(va_idx)}", flush=True)
 
     # ---- model, optimiser, learning-rate schedule --------------------------------
-    model = ResNet18Detector(pretrained=not args.no_pretrained).to(device)
-    print(f"resnet18: {count_params(model):,} parameters", flush=True)
+    model = build_model(args.model, pretrained=not args.no_pretrained).to(device)
+    print(f"{args.model}: {count_params(model):,} parameters, "
+          f"epochs={args.epochs} lr={args.lr}", flush=True)
     # AdamW = Adam with decoupled weight decay (a mild L2-style regulariser).
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
     steps_per_epoch = (len(x_tr) + args.batch_size - 1) // args.batch_size  # ceil division
     # OneCycle: LR warms up for the first 20% of steps, then anneals towards 0.
-    # The warm-up protects the pretrained weights from large early updates.
+    # The warm-up protects pretrained weights (resnet18) from large early updates
+    # and stabilises the first steps from random init (cnn).
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, epochs=args.epochs,
                                                 steps_per_epoch=steps_per_epoch, pct_start=0.2)
 

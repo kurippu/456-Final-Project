@@ -1,0 +1,18 @@
+device=mps train=90000 val=10000
+cnn: 1,146,561 parameters, epochs=15 lr=0.002
+epoch  1/15  train loss 0.2683 acc 0.8863 | val loss 0.2209 acc 0.9112 auc 0.9762  (99s)
+epoch  2/15  train loss 0.1917 acc 0.9241 | val loss 0.2143 acc 0.9131 auc 0.9795  (90s)
+epoch  3/15  train loss 0.1711 acc 0.9331 | val loss 0.5842 acc 0.7857 auc 0.9744  (88s)
+epoch  4/15  train loss 0.1478 acc 0.9430 | val loss 0.1410 acc 0.9448 auc 0.9878  (90s)
+epoch  5/15  train loss 0.1347 acc 0.9479 | val loss 0.1163 acc 0.9541 auc 0.9918  (89s)
+epoch  6/15  train loss 0.1230 acc 0.9528 | val loss 0.1478 acc 0.9437 auc 0.9884  (90s)
+epoch  7/15  train loss 0.1102 acc 0.9573 | val loss 0.2076 acc 0.9273 auc 0.9900  (88s)
+epoch  8/15  train loss 0.1014 acc 0.9615 | val loss 0.1011 acc 0.9624 auc 0.9951  (88s)
+epoch  9/15  train loss 0.0906 acc 0.9659 | val loss 0.0953 acc 0.9612 auc 0.9958  (88s)
+epoch 10/15  train loss 0.0823 acc 0.9686 | val loss 0.0772 acc 0.9707 auc 0.9965  (93s)
+epoch 11/15  train loss 0.0730 acc 0.9726 | val loss 0.0702 acc 0.9742 auc 0.9969  (92s)
+epoch 12/15  train loss 0.0615 acc 0.9766 | val loss 0.0649 acc 0.9756 auc 0.9974  (93s)
+epoch 13/15  train loss 0.0544 acc 0.9802 | val loss 0.0649 acc 0.9757 auc 0.9976  (89s)
+epoch 14/15  train loss 0.0470 acc 0.9823 | val loss 0.0625 acc 0.9780 auc 0.9977  (88s)
+epoch 15/15  train loss 0.0460 acc 0.9830 | val loss 0.0620 acc 0.9781 auc 0.9977  (90s)
+best val AUC 0.9977; checkpoint -> /Users/angle/Desktop/274 Projects/VS Code/school/456 /final proj/outputs/cnn/best.pt
