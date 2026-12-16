@@ -35,8 +35,8 @@ other sources (Section 7).
 
 | Member | Model | Work |
 |---|---|---|
-| _[member 1]_ | Model 1: fine-tuned ResNet-18 | architecture adaptation, fine-tuning, evaluation |
-| _[member 2]_ | Model 2: custom CNN | architecture design, training from scratch, evaluation |
+| Angel Rivera | Model 1: fine-tuned ResNet-18 | architecture adaptation, fine-tuning, evaluation |
+| Arwen Saldana | Model 2: custom CNN | architecture design, training from scratch, evaluation |
 | both | — | data pipeline, corruption study, model comparison, report |
 
 ## 3. Data
